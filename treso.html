@@ -25,15 +25,18 @@
 <main><div>
   <img src="/icones/treso-banque-512.png" alt="">
   <h1>Trésorerie MGR</h1>
-  <p>Pour l'avoir sur ton téléphone : menu <b>⋮</b> de Chrome, puis <b>« Ajouter à l'écran d'accueil »</b> (ou « Installer l'application »).</p>
+  <p>Pour l'avoir sur ton téléphone : menu <b>⋮</b> de Chrome, puis <b>« Ajouter à l'écran d'accueil »</b> (ou « Installer l'application »). Si Chrome refuse d'installer, choisis <b>« Créer un raccourci »</b>.</p>
   <a class="b" id="ouvrir" href="#">Ouvrir la tréso</a>
   <p class="doux">La tréso s'ouvre avec ton compte Google, comme d'habitude.</p>
 </div></main>
 <script>
   var TRESO = 'https://script.google.com/macros/s/AKfycbzH29Ua4KMDt-bx5EIatU-90z6XVqYIHJkRpoxjZZEFU5GYiETZC6sHDMeuYG5gZIOcAg/exec';
   document.getElementById('ouvrir').href = TRESO;
+  // 1re visite : la page reste affichée (le temps d'ajouter le raccourci). Les fois suivantes (raccourci, appli) :
+  // elle ouvre la tréso tout de suite.
+  var deja = false; try { deja = localStorage.getItem('treso_lanceur') === '1'; localStorage.setItem('treso_lanceur', '1'); } catch (e) {}
   var app = /[?&]app=1/.test(location.search) || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  if (app) location.replace(TRESO);
+  if (app || (deja && !/[?&]rester=1/.test(location.search))) location.replace(TRESO);
 </script>
 </body>
 </html>
