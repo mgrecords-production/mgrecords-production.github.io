@@ -36,7 +36,9 @@
   // elle ouvre la tréso tout de suite.
   var deja = false; try { deja = localStorage.getItem('treso_lanceur') === '1'; localStorage.setItem('treso_lanceur', '1'); } catch (e) {}
   var app = /[?&]app=1/.test(location.search) || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  if (app || (deja && !/[?&]rester=1/.test(location.search))) location.replace(TRESO);
+  var rester = /[?&]rester=1/.test(location.search);
+  if (rester) history.replaceState(null, '', location.pathname); // le raccourci gardera l'adresse sans « rester »
+  if (app || (deja && !rester)) location.replace(TRESO);
 </script>
 </body>
 </html>
