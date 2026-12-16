@@ -1,13 +1,16 @@
 {
   "name": "Espace membres MGR",
   "short_name": "MGR",
+  "id": "/?s=AKfycbyalGxlwUgW0HtypT20_VW2RTpSmuiJDbAKMsQXh-SHE1CY-_msWFzkER3-yB8tmu1U1w",
   "start_url": "/?s=AKfycbyalGxlwUgW0HtypT20_VW2RTpSmuiJDbAKMsQXh-SHE1CY-_msWFzkER3-yB8tmu1U1w",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#F9F6F0",
+  "background_color": "#FFFFFF",
   "theme_color": "#1B2436",
   "icons": [
-    { "src": "/icones/mgr-volcan-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icones/mgr-volcan-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/icones/mgr-blanc-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icones/mgr-blanc-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icones/mgr-blanc-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icones/mgr-blanc-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
