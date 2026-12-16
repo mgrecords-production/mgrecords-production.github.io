@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1B2436">
+<title>Trésorerie MGR</title>
+<!-- Lanceur de la Trésorerie MGR pour l'écran d'accueil du téléphone (17/12/2026). Aucune donnée ici : la tréso reste
+     une page Google accessible au seul trésorier ; ce fichier sert seulement à donner un nom et une icône au raccourci. -->
+<link rel="manifest" href="/icones/treso.webmanifest?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="/icones/treso-banque-192.png">
+<link rel="apple-touch-icon" href="/icones/treso-banque-180.png">
+<style>
+  html, body { margin: 0; min-height: 100%; background: #F9F6F0; color: #1F2733; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+  main { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 24px; box-sizing: border-box; }
+  img { width: 112px; height: 112px; }
+  h1 { color: #1B2436; font-size: 24px; margin: 12px 0 6px; }
+  p { font-size: 16px; line-height: 1.5; max-width: 30em; margin: 8px auto; }
+  a.b { display: inline-block; margin-top: 14px; background: #F2A945; color: #1B2436; font-weight: 800; text-decoration: none; padding: 13px 26px; border-radius: 999px; }
+  .doux { color: #5B6472; font-size: 14px; }
+</style>
+</head>
+<body>
+<main><div>
+  <img src="/icones/treso-banque-512.png" alt="">
+  <h1>Trésorerie MGR</h1>
+  <p>Pour l'avoir sur ton téléphone : menu <b>⋮</b> de Chrome, puis <b>« Ajouter à l'écran d'accueil »</b> (ou « Installer l'application »).</p>
+  <a class="b" id="ouvrir" href="#">Ouvrir la tréso</a>
+  <p class="doux">La tréso s'ouvre avec ton compte Google, comme d'habitude.</p>
+</div></main>
+<script>
+  var TRESO = 'https://script.google.com/macros/s/AKfycbzH29Ua4KMDt-bx5EIatU-90z6XVqYIHJkRpoxjZZEFU5GYiETZC6sHDMeuYG5gZIOcAg/exec';
+  document.getElementById('ouvrir').href = TRESO;
+  var app = /[?&]app=1/.test(location.search) || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (app) location.replace(TRESO);
+</script>
+</body>
+</html>
