@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1B2436">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tréso MGR">
+<title>Trésorerie MGR</title>
+<link rel="manifest" href="/treso/manifest.webmanifest?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="/icones/treso-banque-192.png">
+<link rel="apple-touch-icon" href="/icones/treso-banque-180.png">
+<!--
+  Appli de la Trésorerie MGR (17/12/2026). Aucune donnée ni aucun code ici : ce fichier public demande la page au script
+  de la tréso (doPost, sans compte Google : credentials 'omit') et la montre en plein écran. Le script exige un code
+  personnel (Théo, Charles) et remet un jeton de session, gardé dans ce navigateur, qui accompagne chaque appel.
+  Adresse : /treso/  (copie TEST : /treso/?s=<identifiant du déploiement TEST>)
+  Premier code : /treso/?invitation=…  (lien à usage unique créé par Théo depuis le menu du tableur)
+-->
+<style>
+  :root { --prusse: #1B2436; --magma: #F2A945; --lin: #F9F6F0; --texte: #1F2733; --discret: #5B6472; --bord: #E8DFCF; --rouge: #B3261E; --vert: #2E7D4F; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--lin); color: var(--texte); font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+  main { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
+  .carte { width: 100%; max-width: 380px; text-align: center; }
+  .carte img { width: 88px; height: 88px; }
+  h1 { color: var(--prusse); font-size: 24px; margin: 8px 0 4px; }
+  .sous { color: var(--discret); margin: 0 0 22px; font-size: 15px; }
+  form { text-align: left; background: #fff; border: 1px solid var(--bord); border-radius: 18px; padding: 18px; box-shadow: 0 6px 20px rgba(27,36,54,.07); }
+  label { display: block; font-weight: 700; color: var(--prusse); font-size: 14px; margin: 0 0 6px; }
+  .qui { display: flex; gap: 10px; margin-bottom: 16px; }
+  .qui button { flex: 1; padding: 12px; border-radius: 999px; border: 2px solid var(--bord); background: var(--lin); color: var(--prusse); font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .qui button[aria-pressed="true"] { border-color: var(--prusse); background: var(--prusse); color: #fff; }
+  .champ { position: relative; margin-bottom: 14px; }
+  .champ input { width: 100%; font: inherit; font-size: 18px; padding: 12px 48px 12px 14px; border: 2px solid var(--bord); border-radius: 12px; background: #fff; color: var(--texte); }
+  .champ input:focus { outline: none; border-color: var(--magma); }
+  .oeil { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; font-size: 20px; padding: 8px; cursor: pointer; }
+  .b { width: 100%; padding: 14px; border: 0; border-radius: 999px; background: var(--magma); color: var(--prusse); font: inherit; font-weight: 800; font-size: 17px; cursor: pointer; }
+  .b:disabled { opacity: .5; cursor: default; }
+  .b.second { background: var(--prusse); color: #fff; margin-top: 14px; }
+  .msg { min-height: 1.4em; margin: 12px 0 0; font-size: 15px; }
+  .msg.err { color: var(--rouge); font-weight: 600; }
+  .regles { list-style: none; padding: 0; margin: 0 0 14px; font-size: 14px; color: var(--discret); }
+  .regles li::before { content: "○ "; }
+  .regles li.ok { color: var(--vert); }
+  .regles li.ok::before { content: "✓ "; }
+  .doux { color: var(--discret); font-size: 14px; line-height: 1.5; margin-top: 18px; }
+  .rond { width: 46px; height: 46px; margin: 22px auto; border-radius: 50%; border: 5px solid var(--bord); border-top-color: var(--magma); animation: t .9s linear infinite; }
+  @keyframes t { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .rond { animation: none; } }
+</style>
+</head>
+<body>
+<main><div class="carte" id="carte"><img src="/icones/treso-banque-512.png" alt=""><h1>Trésorerie MGR</h1><div class="rond" aria-hidden="true"></div><p class="sous" role="status">Ouverture…</p></div></main>
+<script>
+(function () {
+  'use strict';
+  var PROD = 'AKfycbzH29Ua4KMDt-bx5EIatU-90z6XVqYIHJkRpoxjZZEFU5GYiETZC6sHDMeuYG5gZIOcAg';
+  var COMPTES = ['Théo', 'Charles'];
+  var q = new URLSearchParams(location.search);
+  var s = q.get('s');
+  var ID = s && /^AKfy[A-Za-z0-9_-]{20,200}$/.test(s) ? s : PROD;
+  var EXEC = 'https://script.google.com/macros/s/' + ID + '/exec';
+  var BASE = location.pathname + (ID !== PROD ? '?s=' + encodeURIComponent(ID) : '');
+  var CLE = 'treso_appli_' + ID.slice(-10);
+  var carte = document.getElementById('carte');
+  var invitation = q.get('invitation') || '';
+  var expiree = q.get('expiree') === '1';
+  if (invitation || expiree || location.hash) history.replaceState(null, '', BASE); // le lien d'invitation ne reste pas dans l'historique
+
+  function lire() { try { return JSON.parse(localStorage.getItem(CLE) || '{}') || {}; } catch (e) { return {}; } }
+  function ecrire(o) { try { localStorage.setItem(CLE, JSON.stringify(o)); } catch (e) {} }
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  function appel(f, a, j) {
+    return fetch(EXEC, { method: 'POST', body: JSON.stringify({ f: f, a: a || [], j: j }), headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      credentials: 'omit', cache: 'no-store', redirect: 'follow' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  var HORS_LIGNE = 'La tréso ne répond pas. Vérifie internet, puis réessaie.';
+
+  function entete(sous) { return '<img src="/icones/treso-banque-512.png" alt=""><h1>Trésorerie MGR</h1><p class="sous">' + sous + '</p>'; }
+  function piedInstall() {
+    var appli = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (appli) return '';
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    return '<p class="doux" id="install">' + (ios
+      ? 'Pour l\'avoir sur ton iPhone : bouton <b>Partager</b> de Safari, puis <b>« Sur l\'écran d\'accueil »</b>.'
+      : 'Pour l\'avoir sur ton téléphone : menu <b>⋮</b> de Chrome, puis <b>« Installer l\'application »</b> (ou « Ajouter à l\'écran d\'accueil »).') + '</p>';
+  }
+  var invite = null;
+  window.addEventListener('beforeinstallprompt', function (ev) { ev.preventDefault(); invite = ev; montrerInstall(); });
+  function montrerInstall() {
+    var p = document.getElementById('install');
+    if (!p || !invite) return;
+    p.innerHTML = '<button class="b second" type="button" id="btnInstall">📲 Installer l\'appli sur ce téléphone</button>';
+    document.getElementById('btnInstall').onclick = function () { invite.prompt(); invite.userChoice.then(function () { invite = null; p.innerHTML = ''; }); };
+  }
+  function oeil(id) {
+    var b = document.querySelector('[data-oeil="' + id + '"]'), i = document.getElementById(id);
+    b.onclick = function () { i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? '👁' : '🙈'; i.focus(); };
+  }
+  function champ(id, auto, etiquette) {
+    return '<label for="' + id + '">' + etiquette + '</label><div class="champ"><input id="' + id + '" type="password" autocomplete="' + auto +
+      '" autocapitalize="off" autocorrect="off" spellcheck="false" required><button class="oeil" type="button" data-oeil="' + id + '" aria-label="Montrer ou cacher">👁</button></div>';
+  }
+
+  // ---------- Connexion ----------
+  function ecranConnexion(message) {
+    var m = lire(), qui = COMPTES.indexOf(m.dernier) >= 0 ? m.dernier : '';
+    carte.innerHTML = entete('Entre ton code personnel.') +
+      '<form id="f" novalidate><label>Qui es-tu ?</label><div class="qui">' +
+      COMPTES.map(function (c) { return '<button type="button" data-c="' + esc(c) + '" aria-pressed="' + (c === qui) + '">' + esc(c) + '</button>'; }).join('') +
+      '</div>' + champ('code', 'current-password', 'Code') +
+      '<button class="b" type="submit">Entrer</button><p class="msg' + (message ? ' err' : '') + '" id="msg" role="alert">' + esc(message || '') + '</p></form>' +
+      '<p class="doux">Pas encore de code, ou code oublié ? Demande à Théo un lien d\'invitation.</p>' + piedInstall();
+    montrerInstall();
+    oeil('code');
+    Array.prototype.forEach.call(carte.querySelectorAll('[data-c]'), function (b) {
+      b.onclick = function () { qui = b.getAttribute('data-c'); Array.prototype.forEach.call(carte.querySelectorAll('[data-c]'), function (x) { x.setAttribute('aria-pressed', String(x === b)); }); document.getElementById('code').focus(); };
+    });
+    if (qui) document.getElementById('code').focus();
+    document.getElementById('f').onsubmit = function (ev) {
+      ev.preventDefault();
+      var msg = document.getElementById('msg'), code = document.getElementById('code').value, bouton = this.querySelector('.b');
+      if (!qui) { msg.className = 'msg err'; msg.textContent = 'Choisis d\'abord ton nom.'; return; }
+      if (!code) { msg.className = 'msg err'; msg.textContent = 'Entre ton code.'; return; }
+      bouton.disabled = true; msg.className = 'msg'; msg.textContent = 'Vérification…';
+      appel('__connexion', [qui, code]).then(function (rep) {
+        var r = rep && rep.ok ? rep.r : { ok: false, erreur: (rep && rep.err) || 'Erreur' };
+        if (!r.ok) { bouton.disabled = false; msg.className = 'msg err'; msg.textContent = r.erreur; document.getElementById('code').select(); return; }
+        ecrire({ jeton: r.jeton, compte: r.compte, dernier: r.compte });
+        ouvrir();
+      }, function () { bouton.disabled = false; msg.className = 'msg err'; msg.textContent = HORS_LIGNE; });
+    };
+  }
+
+  // ---------- Premier code (lien d'invitation) ----------
+  var REGLES = [
+    ['8 caractères au moins', function (c) { return c.length >= 8; }],
+    ['une majuscule', function (c) { return /[A-Z]/.test(c); }],
+    ['une minuscule', function (c) { return /[a-z]/.test(c); }],
+    ['un chiffre', function (c) { return /[0-9]/.test(c); }],
+    ['un caractère spécial (! ? @ # …)', function (c) { return /[^A-Za-z0-9]/.test(c); }]
+  ];
+  function ecranInvitation(compte) {
+    carte.innerHTML = entete('Bonjour ' + esc(compte) + ' ! Choisis ton code personnel.') +
+      '<form id="f" novalidate>' + champ('c1', 'new-password', 'Ton code') +
+      '<ul class="regles" id="regles">' + REGLES.map(function (r) { return '<li>' + r[0] + '</li>'; }).join('') + '<li data-pareil>les deux codes sont identiques</li></ul>' +
+      champ('c2', 'new-password', 'Encore une fois') +
+      '<button class="b" type="submit" disabled>Enregistrer mon code</button><p class="msg" id="msg" role="alert"></p></form>' +
+      '<p class="doux">Garde-le pour toi : personne d\'autre, même Théo, ne pourra le voir. Il te sera demandé à chaque ouverture de l\'appli.</p>';
+    oeil('c1'); oeil('c2');
+    var c1 = document.getElementById('c1'), c2 = document.getElementById('c2'), bouton = carte.querySelector('.b'), lis = carte.querySelectorAll('#regles li');
+    function verifier() {
+      var tout = true;
+      REGLES.forEach(function (r, i) { var ok = r[1](c1.value); lis[i].className = ok ? 'ok' : ''; tout = tout && ok; });
+      var pareil = c1.value !== '' && c1.value === c2.value;
+      lis[REGLES.length].className = pareil ? 'ok' : '';
+      bouton.disabled = !(tout && pareil);
+    }
+    c1.oninput = verifier; c2.oninput = verifier; c1.focus();
+    document.getElementById('f').onsubmit = function (ev) {
+      ev.preventDefault();
+      if (bouton.disabled) return;
+      var msg = document.getElementById('msg');
+      bouton.disabled = true; msg.className = 'msg'; msg.textContent = 'Enregistrement…';
+      appel('__activer', [invitation, c1.value]).then(function (rep) {
+        var r = rep && rep.ok ? rep.r : { ok: false, erreur: (rep && rep.err) || 'Erreur' };
+        if (!r.ok) { bouton.disabled = false; msg.className = 'msg err'; msg.textContent = r.erreur; return; }
+        invitation = '';
+        ecrire({ jeton: r.jeton, compte: r.compte, dernier: r.compte });
+        ouvrir();
+      }, function () { bouton.disabled = false; msg.className = 'msg err'; msg.textContent = HORS_LIGNE; });
+    };
+  }
+
+  // ---------- La tréso elle-même ----------
+  // Code injecté dans la page de la tréso : google.script.run passe par doPost avec le jeton (comme la porte de Charles).
+  function adaptateur(compte) {
+    return '(function(){var EXEC=' + JSON.stringify(EXEC) + ',CLE=' + JSON.stringify(CLE) + ',BASE=' + JSON.stringify(BASE) + ';' +
+      'function jeton(){try{return (JSON.parse(localStorage.getItem(CLE)||"{}")||{}).jeton;}catch(e){return null;}}' +
+      'function oublier(){try{var m=JSON.parse(localStorage.getItem(CLE)||"{}")||{};delete m.jeton;localStorage.setItem(CLE,JSON.stringify(m));localStorage.removeItem("treso_accueil");}catch(e){}}' +
+      'function appel(f,a){return fetch(EXEC,{method:"POST",body:JSON.stringify({f:f,a:a,j:jeton()}),' +
+      'headers:{"Content-Type":"text/plain;charset=utf-8"},credentials:"omit",cache:"no-store",redirect:"follow"})' +
+      '.then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();});}' +
+      'function coureur(o){return new Proxy({},{get:function(_,nom){' +
+      'if(nom==="withSuccessHandler")return function(h){return coureur({s:h,f:o.f,u:o.u});};' +
+      'if(nom==="withFailureHandler")return function(h){return coureur({s:o.s,f:h,u:o.u});};' +
+      'if(nom==="withUserObject")return function(u){return coureur({s:o.s,f:o.f,u:u});};' +
+      'if(typeof nom!=="string")return undefined;' +
+      'return function(){var a=Array.prototype.slice.call(arguments);' +
+      'appel(nom,a).then(function(rep){if(rep&&rep.ok){if(o.s)o.s(rep.r,o.u);}else if(o.f)o.f(new Error((rep&&rep.err)||"Erreur"),o.u);},' +
+      'function(){if(o.f)o.f(new Error("La tréso ne répond pas. Vérifie internet, puis réessaie."),o.u);});};}});}' +
+      'window.google=window.google||{};window.google.script={run:coureur({}),' +
+      'host:{close:function(){},setWidth:function(){},setHeight:function(){},origin:location.origin,editor:{focus:function(){}}},' +
+      'url:{getLocation:function(cb){cb({parameter:{},parameters:{},hash:""});}}};' +
+      'window.TRESO_APPLI={compte:' + JSON.stringify(compte) + ',' +
+      'sessionExpiree:function(){oublier();location.replace(BASE+(BASE.indexOf("?")<0?"?":"&")+"expiree=1");},' +
+      'deconnexion:function(){appel("__deconnexion",[]).catch(function(){}).then(function(){oublier();location.replace(BASE);});},' +
+      'changerCode:function(a,n,cb){appel("__changerCode",[a,n]).then(function(rep){' +
+      'var r=rep&&rep.ok?rep.r:{ok:false,erreur:(rep&&rep.err)||"Erreur"};if(r.session===false){window.TRESO_APPLI.sessionExpiree();return;}cb(r);},' +
+      'function(){cb({ok:false,erreur:"La tréso ne répond pas. Vérifie internet, puis réessaie."});});}};})();';
+  }
+  function tete(compte) {
+    return '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
+      '<meta name="theme-color" content="#1B2436"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">' +
+      '<meta name="apple-mobile-web-app-title" content="Tréso MGR"><link rel="manifest" href="/treso/manifest.webmanifest?v=1">' +
+      '<link rel="icon" type="image/png" sizes="192x192" href="/icones/treso-banque-192.png"><link rel="apple-touch-icon" href="/icones/treso-banque-180.png">' +
+      '<script>' + adaptateur(compte) + '<\/script>';
+  }
+  function afficher(html, compte) {
+    var t = tete(compte);
+    if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, function (m) { return m + t; });
+    else html = t + html;
+    document.open(); document.write(html); document.close();
+    document.title = 'Trésorerie MGR';
+  }
+  function ouvrir() {
+    var m = lire();
+    var cache = ''; try { cache = localStorage.getItem(CLE + '_page') || ''; } catch (e) {}
+    var frais = appel('__page', []).then(function (rep) {
+      if (!rep || !rep.ok || !rep.r || !rep.r.html) throw new Error('page');
+      try { localStorage.setItem(CLE + '_page', rep.r.html); } catch (e) {}
+      return rep.r.html;
+    });
+    // Page gardée de la dernière fois : affichée tout de suite (elle ne contient aucune donnée) ; la nouvelle servira la prochaine fois.
+    if (cache) { frais.catch(function () {}); afficher(cache, m.compte); return; }
+    carte.innerHTML = entete('Ouverture de la tréso…') + '<div class="rond" aria-hidden="true"></div>';
+    frais.then(function (html) { afficher(html, m.compte); }, function () {
+      carte.innerHTML = entete(HORS_LIGNE) + '<button class="b" type="button" id="re">Réessayer</button>';
+      document.getElementById('re').onclick = ouvrir;
+    });
+  }
+
+  // ---------- Démarrage ----------
+  if (invitation) {
+    carte.innerHTML = entete('Vérification du lien…') + '<div class="rond" aria-hidden="true"></div>';
+    appel('__invitation', [invitation]).then(function (rep) {
+      var r = rep && rep.ok ? rep.r : { ok: false, erreur: (rep && rep.err) || 'Erreur' };
+      if (r.ok) ecranInvitation(r.compte); else { invitation = ''; ecranConnexion(r.erreur); }
+    }, function () { ecranConnexion(HORS_LIGNE); });
+  } else if (lire().jeton && !expiree) ouvrir();
+  else ecranConnexion(expiree ? 'Ta session a expiré : entre à nouveau ton code.' : '');
+})();
+</script>
+</body>
+</html>
