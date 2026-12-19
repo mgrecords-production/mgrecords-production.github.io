@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>MAGMA GROOVE RECORDS</title>
+<!--
+  Porte d'entrée des pages MGR, hors de Google (demande de Charles du 2026-12-11).
+  /cerveau/ : copie exacte de la porte, pour que l'appli Cerveau (administrateurs) ait sa propre adresse d'installation (19/12/2026).
+  Adresse : …/?s=<identifiant de la page Google>   (ex. ?s=AKfy…  ;  ?s=AKfy…&guide=1 pour un guide)
+  La page Google (script.google.com) refuse parfois de s'ouvrir quand plusieurs comptes Google sont connectés au
+  navigateur (« Impossible d'ouvrir le fichier »). Ici, la page est demandée au script par fetch SANS transmettre les
+  comptes Google (credentials: 'omit'), puis affichée telle quelle ; ses appels au script (google.script.run) passent
+  par le même chemin (commun/acces-externe.js : doPost). Le code du groupe ou le mot de passe restent exigés par le
+  script. Ce fichier ne contient aucune donnée ni aucun identifiant : il peut être public.
+-->
+<style>
+  :root { --prusse: #1B2436; --magma: #F2A945; --lin: #F9F6F0; --texte: #1F2733; --discret: #5B6472; }
+  html, body { margin: 0; min-height: 100%; background: var(--lin); color: var(--texte); font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+  .attente { min-height: 100vh; display: grid; place-items: center; text-align: center;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 24px; }
+  .marque { font-weight: 800; letter-spacing: .14em; color: var(--prusse); font-size: 15px; }
+  .rond { width: 46px; height: 46px; margin: 18px auto; border-radius: 50%; border: 5px solid #E8DFCF; border-top-color: var(--magma); animation: t 0.9s linear infinite; }
+  @keyframes t { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .rond { animation: none; } }
+  .msg { font-size: 17px; max-width: 34em; margin: 0 auto; line-height: 1.5; }
+  .msg a { color: var(--prusse); font-weight: 700; }
+  .aide { color: var(--discret); font-size: 15px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="attente"><div>
+  <div class="marque">MAGMA GROOVE RECORDS</div>
+  <div class="rond" id="rond" aria-hidden="true"></div>
+  <p class="msg" id="msg" role="status">Ouverture de la page…</p>
+</div></div>
+<script>
+(function () {
+  'use strict';
+  var msg = document.getElementById('msg');
+  var q = new URLSearchParams(location.search);
+  var ID = q.get('s') || '';
+  function erreur(html) { document.getElementById('rond').style.display = 'none'; msg.innerHTML = html; }
+  if (!/^AKfy[A-Za-z0-9_-]{20,200}$/.test(ID)) {
+    erreur('! Ce lien est incomplet. Recopiez le lien entier donné par MGR, ou écrivez à <b>mgrecords.production@gmail.com</b>.');
+    return;
+  }
+  var EXEC = 'https://script.google.com/macros/s/' + ID + '/exec';
+  var BASE = location.origin + location.pathname;
+  var params = {};
+  q.forEach(function (v, k) { if (k !== 's') params[k] = v; });
+
+  // Les liens vers une page Google MGR (guides, autre éditeur) sont réécrits pour passer aussi par cette porte.
+  var RE_PAGE = /https:\/\/script\.google\.com\/macros\/s\/([A-Za-z0-9_-]{20,200})\/exec(\?)?/g;
+  function relier(texte) {
+    return texte.replace(RE_PAGE, function (m, id, qm) { return BASE + '?s=' + id + (qm ? '&' : ''); });
+  }
+
+  // Code injecté dans la page affichée : google.script.run et google.script.host, comme dans une page Google.
+  function adaptateur() {
+    return '(function(){var EXEC=' + JSON.stringify(EXEC) + ',BASE=' + JSON.stringify(BASE) + ';' +
+      'var RE=' + RE_PAGE.toString() + ';' +
+      'function relier(t){return t.replace(RE,function(m,id,qm){return BASE+"?s="+id+(qm?"&":"");});}' +
+      'function appel(f,a){return fetch(EXEC,{method:"POST",body:JSON.stringify({f:f,a:a}),' +
+      'headers:{"Content-Type":"text/plain;charset=utf-8"},credentials:"omit",cache:"no-store",redirect:"follow"})' +
+      '.then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(function(t){return JSON.parse(relier(t));});}' +
+      'function coureur(o){return new Proxy({},{get:function(_,nom){' +
+      'if(nom==="withSuccessHandler")return function(h){return coureur({s:h,f:o.f,u:o.u});};' +
+      'if(nom==="withFailureHandler")return function(h){return coureur({s:o.s,f:h,u:o.u});};' +
+      'if(nom==="withUserObject")return function(u){return coureur({s:o.s,f:o.f,u:u});};' +
+      'if(typeof nom!=="string")return undefined;' +
+      'return function(){var a=Array.prototype.slice.call(arguments);' +
+      'appel(nom,a).then(function(rep){if(rep&&rep.ok){if(o.s)o.s(rep.r,o.u);}else if(o.f)o.f(new Error((rep&&rep.err)||"Erreur"),o.u);},' +
+      'function(){if(o.f)o.f(new Error("La connexion a échoué. Vérifiez internet, puis réessayez."),o.u);});};}});}' +
+      'window.google=window.google||{};window.google.script={run:coureur({}),' +
+      'host:{close:function(){},setWidth:function(){},setHeight:function(){},origin:location.origin,editor:{focus:function(){}}},' +
+      'url:{getLocation:function(cb){cb({parameter:' + JSON.stringify(params) + ',parameters:{},hash:""});}}};})();';
+  }
+
+  function afficher(r) {
+    var html = String(r.html || '');
+    var tete = '<meta name="viewport" content="width=device-width, initial-scale=1"><script>' + adaptateur() + '<\/script>';
+    if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, function (m) { return m + tete; });
+    else if (/<html[^>]*>/i.test(html)) html = html.replace(/<html[^>]*>/i, function (m) { return m + '<head>' + tete + '</head>'; });
+    else html = tete + html;
+    document.open();
+    document.write(html);
+    document.close();
+    if (r.titre) document.title = r.titre;
+  }
+
+  fetch(EXEC, {
+    method: 'POST', body: JSON.stringify({ f: '__page', a: [params] }),
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', cache: 'no-store', redirect: 'follow'
+  }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(function (t) {
+      var rep = JSON.parse(relier(t));
+      if (!rep || !rep.ok) throw new Error((rep && rep.err) || 'réponse vide');
+      afficher(rep.r);
+    })
+    .catch(function () {
+      erreur('! La page ne répond pas pour le moment. Rechargez dans une minute.' +
+        '<div class="aide">Si ça continue : <a href="' + EXEC + (location.search.replace(/^\?s=[^&]*&?/, '?').replace(/^\?$/, '')) + '">ouvrir la page Google</a> ' +
+        '(dans une fenêtre privée si plusieurs comptes Google sont connectés), ou écrivez à <b>mgrecords.production@gmail.com</b>.</div>');
+    });
+})();
+</script>
+</body>
+</html>
