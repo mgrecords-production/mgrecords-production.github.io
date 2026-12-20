@@ -107,6 +107,7 @@
 
   if (garde && garde.html) {   // après la fin du chargement : sinon document.open() est ignoré et la page s'ajoute à la porte
     var go = function () { setTimeout(function () { afficher(garde, true); }, 0); };
+    try { if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {}   // pastille des notifications effacée à l'ouverture
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
     return;
   }
