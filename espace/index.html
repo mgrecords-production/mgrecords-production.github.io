@@ -79,9 +79,23 @@
       'url:{getLocation:function(cb){cb({parameter:' + JSON.stringify(params) + ',parameters:{},hash:""});}}};})();';
   }
 
-  function afficher(r) {
+  // Vitesse (20/12/2026) : la page (sans aucune donnée) est gardée sur le téléphone et s'affiche tout de suite ;
+  // la page vérifie ensuite en arrière-plan qu'elle est à jour, et se recharge une fois si une nouvelle version est en ligne.
+  var CLE = 'porte_page_' + ID + '_' + (params.p || '');
+  function garder(r) { try { localStorage.setItem(CLE, JSON.stringify({ html: r.html, titre: r.titre })); } catch (e) {} }
+  var garde = null;
+  try { garde = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
+  function verifieur() {
+    return '(function(){var C=' + JSON.stringify(CLE) + ',E=' + JSON.stringify(EXEC) + ',P=' + JSON.stringify(params) + ',RE=' + RE_PAGE.toString() + ',B=' + JSON.stringify(BASE) + ';' +
+      'function relier(t){return t.replace(RE,function(m,id,qm){return B+"?s="+id+(qm?"&":"");});}' +
+      'setTimeout(function(){fetch(E,{method:"POST",body:JSON.stringify({f:"__page",a:[P]}),headers:{"Content-Type":"text/plain;charset=utf-8"},credentials:"omit",cache:"no-store",redirect:"follow"})' +
+      '.then(function(r){return r.text();}).then(function(t){var rep=JSON.parse(relier(t));if(!rep||!rep.ok||!rep.r||!rep.r.html)return;' +
+      'var g=null;try{g=JSON.parse(localStorage.getItem(C)||"null");}catch(e){}if(g&&g.html===rep.r.html)return;' +
+      'try{localStorage.setItem(C,JSON.stringify({html:rep.r.html,titre:rep.r.titre}));}catch(e){return;}location.reload();}).catch(function(){});},800);})();';
+  }
+  function afficher(r, depuisMemoire) {
     var html = String(r.html || '');
-    var tete = '<meta name="viewport" content="width=device-width, initial-scale=1"><script>' + adaptateur() + '<\/script>';
+    var tete = '<meta name="viewport" content="width=device-width, initial-scale=1"><script>' + adaptateur() + (depuisMemoire ? verifieur() : '') + '<\/script>';
     if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, function (m) { return m + tete; });
     else if (/<html[^>]*>/i.test(html)) html = html.replace(/<html[^>]*>/i, function (m) { return m + '<head>' + tete + '</head>'; });
     else html = tete + html;
@@ -91,6 +105,12 @@
     if (r.titre) document.title = r.titre;
   }
 
+  if (garde && garde.html) {   // après la fin du chargement : sinon document.open() est ignoré et la page s'ajoute à la porte
+    var go = function () { setTimeout(function () { afficher(garde, true); }, 0); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+    return;
+  }
+
   fetch(EXEC, {
     method: 'POST', body: JSON.stringify({ f: '__page', a: [params] }),
     headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', cache: 'no-store', redirect: 'follow'
@@ -98,6 +118,7 @@
     .then(function (t) {
       var rep = JSON.parse(relier(t));
       if (!rep || !rep.ok) throw new Error((rep && rep.err) || 'réponse vide');
+      garder(rep.r);
       afficher(rep.r);
     })
     .catch(function () {
