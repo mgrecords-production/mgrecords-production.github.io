@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Essai pastille — Cerveau</title>
+<link rel="manifest" href="/icones/cerveau.webmanifest">
+<style>
+body{font-family:system-ui,sans-serif;background:#1B2436;color:#fff;margin:0;padding:24px;line-height:1.5}
+h1{font-size:20px;margin:0 0 16px}
+p{margin:0 0 16px;color:#D7DCE6}
+.rang{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}
+button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:12px 20px;background:#F5A623;color:#1B2436}
+button.b2{background:transparent;color:#fff;border:2px solid #fff}
+#etat{margin-top:20px;padding:14px;border-radius:12px;background:rgba(255,255,255,.08);white-space:pre-line}
+</style></head><body>
+<h1>🔢 Essai du chiffre sur l'icône</h1>
+<p>Cette page ne change rien dans le Cerveau : elle teste seulement ce que ton téléphone affiche.</p>
+<p>1. Touche « 3 choses à faire », puis reviens à l'écran d'accueil et regarde l'icône du Cerveau.<br>
+2. Reviens ici, touche « Une chose faite », regarde l'icône.<br>
+3. Touche « Tout effacer ».</p>
+<div class="rang">
+<button id="t3">3 choses à faire</button>
+<button id="t1" class="b2">Une chose faite</button>
+<button id="t0" class="b2">Tout effacer</button>
+</div>
+<div id="etat">Prêt.</div>
+<script>
+var etat = document.getElementById('etat');
+function dire(t) { etat.textContent = t; }
+function reg() {
+  return navigator.serviceWorker.getRegistration('/cerveau/').then(function (r) {
+    if (!r) throw new Error('Le service des notifications du Cerveau n\'est pas installé sur cet appareil : ouvre d\'abord l\'appli Cerveau une fois.');
+    return r;
+  });
+}
+function chiffre(n) {
+  var api = navigator.setAppBadge ? 'oui' : 'non';
+  if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function () {});
+  return api;
+}
+function compter(r) {
+  return r.getNotifications().then(function (l) {
+    var n = l.filter(function (x) { return /^afaire:essai:/.test(x.tag); }).length;
+    dire('Notifications silencieuses d\'essai présentes : ' + n + '\nChiffre par setAppBadge possible sur cet appareil : ' + chiffre(n) +
+      '\nAutorisation : ' + Notification.permission + '\n\nRegarde maintenant l\'icône du Cerveau sur l\'écran d\'accueil (et le volet du haut).');
+  });
+}
+document.getElementById('t3').onclick = function () {
+  (Notification.permission === 'granted' ? Promise.resolve('granted') : Notification.requestPermission()).then(function (p) {
+    if (p !== 'granted') throw new Error('Notifications refusées sur cet appareil.');
+    return reg();
+  }).then(function (r) {
+    return Promise.all(['Justificatif', 'Profil à compléter', 'Document à accepter'].map(function (t, i) {
+      return r.showNotification('Cerveau MGR · à faire', { body: t + ' (essai)', tag: 'afaire:essai:' + i, silent: true, renotify: false,
+        icon: '/icones/cerveau-192.png?v=2', badge: '/icones/cerveau-badge-96.png', data: { lien: '/cerveau/essai-pastille.html' } });
+    })).then(function () { return compter(r); });
+  }).catch(function (e) { dire('✗ ' + e.message); });
+};
+document.getElementById('t1').onclick = function () {
+  reg().then(function (r) { return r.getNotifications().then(function (l) {
+    var x = l.filter(function (n) { return /^afaire:essai:/.test(n.tag); })[0]; if (x) x.close();
+    return compter(r);
+  }); }).catch(function (e) { dire('✗ ' + e.message); });
+};
+document.getElementById('t0').onclick = function () {
+  reg().then(function (r) { return r.getNotifications().then(function (l) {
+    l.forEach(function (n) { if (/^afaire:essai:/.test(n.tag)) n.close(); });
+    return compter(r);
+  }); }).catch(function (e) { dire('✗ ' + e.message); });
+};
+</script>
+</body></html>
