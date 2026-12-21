@@ -189,7 +189,7 @@
   function demarrer(opts) {
     O = opts; O.dossier = O.dossier || '/' + O.appli + '/';
     if (impossible()) return Promise.resolve({ impossible: impossible() });
-    if ('clearAppBadge' in navigator) navigator.clearAppBadge().catch(function () {});
+    if (!O.compteur && 'clearAppBadge' in navigator) navigator.clearAppBadge().catch(function () {});   // avec le compteur rouge, c'est lui qui tient le chiffre
     if (Notification.permission === 'granted') return synchroniser(false).catch(function (e) { return { erreur: e.message }; });
     nettoyer();
     var plus = memo('plusTard');
@@ -197,6 +197,21 @@
     return Promise.resolve({ permission: Notification.permission });
   }
 
-  window.MGRNotifs = { demarrer: demarrer, activer: activer, synchroniser: synchroniser, essaiLocal: essaiLocal, diag: diag, aide: aide, impossible: impossible, appareil: appareil,
+  /** Compteur rouge, à l'ouverture et après chaque action : liste = [{ cle, titre }] des choses à faire de la personne.
+      Ferme ce qui est fait et pose le chiffre ; sur Android, ne crée rien tant que l'appli est ouverte (pas de bandeau sous les yeux). */
+  var compteurPret = null;
+  function compteur(liste) {
+    if (!('serviceWorker' in navigator)) return Promise.resolve(null);
+    compteurPret = compteurPret || new Promise(function (ok, ko) {
+      if (window.MGRCompteur) return ok();
+      var s = document.createElement('script'); s.src = SITE + '/notifications/compteur.js?v=1'; s.onload = ok; s.onerror = ko; document.head.appendChild(s);
+    });
+    var dossier = (O && O.dossier) || '/';
+    return compteurPret.then(function () { return navigator.serviceWorker.getRegistration(dossier); }).then(function (reg) {
+      return window.MGRCompteur.synchroniser(reg || null, liste, { appli: O && O.appli, icone: O && O.icone, badge: O && O.badge, creer: false });
+    }).catch(function () { return null; });
+  }
+
+  window.MGRNotifs = { demarrer: demarrer, compteur: compteur, activer: activer, synchroniser: synchroniser, essaiLocal: essaiLocal, diag: diag, aide: aide, impossible: impossible, appareil: appareil,
     proposer: function () { if (O) proposer(); }, activerAvecCarte: function (b) { return lancerActivation(b); } };
 })();
