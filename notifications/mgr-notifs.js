@@ -9,7 +9,8 @@
    2 ou 3 réglages de CET appareil (Android, Samsung, iPhone, Windows, Mac). */
 (function () {
   'use strict';
-  var SITE = 'https://mgrecords-production.github.io', SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  // Deux sites : la porte (Cerveau, Espace) et le site de la Tréso ; chaque appli s'abonne sur le sien.
+  var SITES = ['https://mgrecords-production.github.io', 'https://mgr-tresorerie.github.io'], SITE = SITES.indexOf(location.origin) >= 0 ? location.origin : SITES[0], SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
   var O = null, carte = null, enCours = null;
 
   function charger(u) {
@@ -84,7 +85,8 @@
   function nettoyer() {
     if (!navigator.serviceWorker.getRegistrations) return Promise.resolve();
     return navigator.serviceWorker.getRegistrations().then(function (l) {
-      return Promise.all(l.filter(function (r) { return r.scope === SITE + '/'; }).map(function (r) {
+      // ancien service commun à la racine de la porte ; jamais celui d'une appli rangée à la racine de son site (la Tréso)
+      return Promise.all(l.filter(function (r) { return r.scope === SITE + '/' && !(O && O.dossier === '/'); }).map(function (r) {
         return (r.pushManager ? r.pushManager.getSubscription() : Promise.resolve(null))
           .then(function (s) { return s ? s.unsubscribe() : null; }).catch(function () {})
           .then(function () { return r.unregister(); });
