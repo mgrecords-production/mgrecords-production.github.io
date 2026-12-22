@@ -75,8 +75,9 @@
       'if(nom==="withUserObject")return function(u){return coureur({s:o.s,f:o.f,u:u});};' +
       'if(typeof nom!=="string")return undefined;' +
       'return function(){var a=Array.prototype.slice.call(arguments);' +
-      'appel(nom,a).then(function(rep){if(rep&&rep.ok){if(o.s)o.s(rep.r,o.u);}else if(o.f)o.f(new Error((rep&&rep.err)||"Erreur"),o.u);},' +
-      'function(){if(o.f)o.f(new Error("La connexion a échoué. Vérifiez internet, puis réessayez."),o.u);});};}});}' +
+      'var L=window.MGR_LIGNE||{ok:function(){},ko:function(){}},h=setTimeout(L.ko,45000);' +
+      'appel(nom,a).then(function(rep){clearTimeout(h);L.ok(nom,rep);if(rep&&rep.ok){if(o.s)o.s(rep.r,o.u);}else if(o.f)o.f(new Error((rep&&rep.err)||"Erreur"),o.u);},' +
+      'function(){clearTimeout(h);L.ko();if(o.f)o.f(new Error("La connexion a échoué. Vérifiez internet, puis réessayez."),o.u);});};}});}' +
       'window.google=window.google||{};window.google.script={run:coureur({}),' +
       'host:{close:function(){},setWidth:function(){},setHeight:function(){},origin:location.origin,editor:{focus:function(){}}},' +
       'url:{getLocation:function(cb){cb({parameter:' + JSON.stringify(params) + ',parameters:{},hash:""});}}};})();';
@@ -98,7 +99,7 @@
   }
   function afficher(r, depuisMemoire) {
     var html = String(r.html || '');
-    var tete = '<meta name="viewport" content="width=device-width, initial-scale=1"><script>' + adaptateur() + (depuisMemoire ? verifieur() : '') + '<\/script>';
+    var tete = '<meta name="viewport" content="width=device-width, initial-scale=1"><script>window.MGR_HL={exec:' + JSON.stringify(EXEC) + '};<\/script><script src="/notifications/hors-ligne.js"><\/script><script>' + adaptateur() + (depuisMemoire ? verifieur() : '') + '<\/script>';
     if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, function (m) { return m + tete; });
     else if (/<html[^>]*>/i.test(html)) html = html.replace(/<html[^>]*>/i, function (m) { return m + '<head>' + tete + '</head>'; });
     else html = tete + html;
@@ -107,6 +108,9 @@
     document.close();
     if (r.titre) document.title = r.titre;
   }
+
+  // L'appli s'ouvre aussi sans réseau : son service garde cette porte (22/12/2026).
+  try { if (navigator.serviceWorker) navigator.serviceWorker.register('/cerveau/sw.js', { scope: '/cerveau/' }).catch(function () {}); } catch (e) {}
 
   if (garde && garde.html) {   // après la fin du chargement : sinon document.open() est ignoré et la page s'ajoute à la porte
     var go = function () { setTimeout(function () { afficher(garde, true); }, 0); };
