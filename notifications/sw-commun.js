@@ -32,7 +32,8 @@ importScripts('/notifications/compteur.js');
     var cible = new URL(lien, self.location.origin).href, scope = self.registration.scope;
     e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (fenetres) {
       var meme = fenetres.filter(function (f) { return f.url.indexOf(scope) === 0; })[0];
-      if (meme) return meme.focus();
+      // Appli déjà ouverte : on la montre, et on lui dit quelle page ouvrir (chaque appli écoute « mgrPage »).
+      if (meme) return meme.focus().then(function (f) { (f || meme).postMessage({ mgrPage: new URL(cible).searchParams.get('page') || 'accueil' }); });
       return self.clients.openWindow(cible.indexOf(scope) === 0 ? cible : (A.accueil || scope));
     }));
   });
