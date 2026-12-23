@@ -14,6 +14,9 @@
   comptes Google (credentials: 'omit'), puis affichée telle quelle ; ses appels au script (google.script.run) passent
   par le même chemin (commun/acces-externe.js : doPost). Le code du groupe ou le mot de passe restent exigés par le
   script. Ce fichier ne contient aucune donnée ni aucun identifiant : il peut être public.
+  Seules les pages MGR connues sont affichées (2026-12-23) : une autre page Google, affichée ici, pourrait lire les accès
+  gardés par le navigateur pour ce site. PAGES = empreintes SHA-256 des identifiants (tools/pages-web.json et
+  tools/porte/autres-pages.json) ; un nouvel éditeur : node tools/porte/empreintes.js, puis republier ce fichier.
 -->
 <style>
   :root { --prusse: #1B2436; --magma: #F2A945; --lin: #F9F6F0; --texte: #1F2733; --discret: #5B6472; }
@@ -42,6 +45,30 @@
   var q = new URLSearchParams(location.search);
   var ID = q.get('s') || '';
   function erreur(html) { document.getElementById('rond').style.display = 'none'; msg.innerHTML = html; }
+  var PAGES = [
+    'fa43d359b310a1c960ef6ded0c050d86c4605269cbf6ad21ec0a992786202490',
+    'b0ce4822841470d80e5eaed717eba2839afd14347651333a4edef8a2803b2ef1',
+    'dd02266d3698394adbd688edbc712482b46a64e81d4bb5bd1e82be5ab2c67a29',
+    '2db4c1530e9e311ed4db6d87a5c986b2c34218e461bd71b40a17aba33a4101d0',
+    'a61dd4fa4030332e44b19ed081f84c92fd44e627b365a36c348b09c65d574392',
+    'cd0fa4fe73a6c7eb0e2725345a036e44f91bd9e88721530f8d3ffdc35ef84286',
+    '911212b41a51ed825abb2b5e09c2d9870b523b7532e4c69fa43b0142388b2b97',
+    'e968588197995fb1640bd99efd8846ef707c3397f919f1eccf9c7f17160a2881',
+    'b7b6393e7fe945042fa175ef56848eb445627d83b9b5f71ad82aa0fd31b02221',
+    '30e4b44c5ddba89355c6ab0dbe6ebb81a9712db55e1baf9671f4ca5ff15bde7a',
+    '2a1de32bb16c957fb07a45540a21e8eb2335137899c6ee5c019d017e4f013cbc',
+    'f8e0be27ff5bbeecc6cb6f843d0354c775449c51a60a9aedd29ce5cb0d116a54',
+    '8b5141f11d0141809460940fdf7a44d07c452e6ecfef947a63130f33097cbff5',
+    '2dfa3a9a058ba9b95bcfe5085e39a7aa5833b3f0e1d00ebf8ca4fd787d747315',
+    '007b6fd50a3417b4e3476c5134786a6bd406d8aaf16cf7d46dbe9f8b2f6f3c51',
+    'bc00b8434ffccab68eed7bf20f8f8b9d4eb1637911cb11af49ab87309ad51750',
+    'eff823bdd4012e89ed850fd15f3a270f01b1bf72e445f8ee696fe0422ed837fb',
+    '141eb4758f6270144a8383a501c283f1adec770db1d120921f6a4b34b6e318c0',
+    '79f06eb2fd8692b497bcedf2ed1a90dce943889baa48b0d812a7f998c59bf650',
+    '871fee1f41fe0a6d1062ce323e407890f680117c529c43a2bcdd808553708fd5',
+    '5141096277fc834fe5cf3f66df317d4c4d9113cc2db2d2ac444a61b4b1e0f1ff',
+    '04ca145972748e6eaefff4180022ce304a999669d9fc17c905c44a05a9bb41ba'
+  ];
   if (!/^AKfy[A-Za-z0-9_-]{20,200}$/.test(ID)) {
     erreur('! Ce lien est incomplet. Recopiez le lien entier donné par MGR, ou écrivez à <b>mgrecords.production@gmail.com</b>.');
     return;
@@ -51,20 +78,35 @@
   var params = {};
   q.forEach(function (v, k) { if (k !== 's') params[k] = v; });
 
-  // Les liens vers une page Google MGR (guides, autre éditeur) sont réécrits pour passer aussi par cette porte.
-  var RE_PAGE = /https:\/\/script\.google\.com\/macros\/s\/([A-Za-z0-9_-]{20,200})\/exec(\?)?/g;
-  function relier(texte) {
-    return texte.replace(RE_PAGE, function (m, id, qm) { return BASE + '?s=' + id + (qm ? '&' : ''); });
+  /**
+   * connue(id) : page MGR de la liste ? relier(texte) : les liens vers ces pages (guides, autre éditeur) passent aussi par
+   * cette porte ; les autres liens Google restent tels quels. Rendent des promesses. Aussi injecté dans la page affichée.
+   */
+  function fabriqueLiens(PAGES, BASE) {
+    var RE = /https:\/\/script\.google\.com\/macros\/s\/([A-Za-z0-9_-]{20,200})\/exec(\?)?/g, vus = {};
+    function connue(id) {
+      return vus['_' + id] || (vus['_' + id] = crypto.subtle.digest('SHA-256', new TextEncoder().encode(id)).then(function (b) {
+        return PAGES.indexOf([].map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('')) >= 0;
+      }));
+    }
+    function relier(texte) {
+      var ids = [];
+      texte.replace(RE, function (m, id) { if (ids.indexOf(id) < 0) ids.push(id); return m; });
+      return Promise.all(ids.map(connue)).then(function (ok) {
+        return texte.replace(RE, function (m, id, qm) { return ok[ids.indexOf(id)] ? BASE + '?s=' + id + (qm ? '&' : '') : m; });
+      });
+    }
+    return { connue: connue, relier: relier };
   }
+  var liens = fabriqueLiens(PAGES, BASE);
 
   // Code injecté dans la page affichée : google.script.run et google.script.host, comme dans une page Google.
   function adaptateur() {
-    return '(function(){var EXEC=' + JSON.stringify(EXEC) + ',BASE=' + JSON.stringify(BASE) + ';' +
-      'var RE=' + RE_PAGE.toString() + ';' +
-      'function relier(t){return t.replace(RE,function(m,id,qm){return BASE+"?s="+id+(qm?"&":"");});}' +
+    return '(function(){var EXEC=' + JSON.stringify(EXEC) + ';' +
+      'var relier=(' + fabriqueLiens.toString() + ')(' + JSON.stringify(PAGES) + ',' + JSON.stringify(BASE) + ').relier;' +
       'function appel(f,a){return fetch(EXEC,{method:"POST",body:JSON.stringify({f:f,a:a}),' +
       'headers:{"Content-Type":"text/plain;charset=utf-8"},credentials:"omit",cache:"no-store",redirect:"follow"})' +
-      '.then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(function(t){return JSON.parse(relier(t));});}' +
+      '.then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(relier).then(JSON.parse);}' +
       'function coureur(o){return new Proxy({},{get:function(_,nom){' +
       'if(nom==="withSuccessHandler")return function(h){return coureur({s:h,f:o.f,u:o.u});};' +
       'if(nom==="withFailureHandler")return function(h){return coureur({s:o.s,f:h,u:o.u});};' +
@@ -90,12 +132,17 @@
     if (r.titre) document.title = r.titre;
   }
 
-  fetch(EXEC, {
+  liens.connue(ID).then(function (ok) {
+    if (ok) return ouvrir();
+    erreur('! Ce lien ne mène pas à une page de MGR. Demandez le bon lien à <b>mgrecords.production@gmail.com</b>.');
+  }, function () { erreur('! Ce navigateur est trop ancien pour ouvrir la page. Mettez-le à jour, puis réessayez.'); });
+
+  function ouvrir() { return fetch(EXEC, {
     method: 'POST', body: JSON.stringify({ f: '__page', a: [params] }),
     headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', cache: 'no-store', redirect: 'follow'
   }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
-    .then(function (t) {
-      var rep = JSON.parse(relier(t));
+    .then(liens.relier).then(function (t) {
+      var rep = JSON.parse(t);
       if (!rep || !rep.ok) throw new Error((rep && rep.err) || 'réponse vide');
       afficher(rep.r);
     })
@@ -103,7 +150,7 @@
       erreur('! La page ne répond pas pour le moment. Rechargez dans une minute.' +
         '<div class="aide">Si ça continue : <a href="' + EXEC + (location.search.replace(/^\?s=[^&]*&?/, '?').replace(/^\?$/, '')) + '">ouvrir la page Google</a> ' +
         '(dans une fenêtre privée si plusieurs comptes Google sont connectés), ou écrivez à <b>mgrecords.production@gmail.com</b>.</div>');
-    });
+    }); }
 })();
 </script>
 </body>
