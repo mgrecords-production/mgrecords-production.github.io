@@ -94,15 +94,46 @@
     }).catch(function () {});
   }
 
+  /* Plusieurs applis sur le même site (Cerveau et Espace) : le SDK de Firebase ne garde qu'UN jeton par site, et supprime chez
+     Firebase celui de l'autre appli dès que le service change (constaté le 23/12/2026 : ouvrir l'Espace coupait le Cerveau).
+     Chaque appli a donc sa propre identité (nom d'appli Firebase) et son jeton rangé à part, remis en place le temps de l'appel.
+     Rangement propre au SDK 10.12.2 (version fixée plus haut) : à revérifier avant de changer SDK. */
+  function ranger(avant, appId) {
+    return new Promise(function (ok, ko) {
+      var d = indexedDB.open('firebase-messaging-database', 1);
+      d.onupgradeneeded = function () { d.result.createObjectStore('firebase-messaging-store'); };
+      d.onerror = function () { ko(d.error); };
+      d.onsuccess = function () {
+        var b = d.result, tx = b.transaction('firebase-messaging-store', 'readwrite'), m = tx.objectStore('firebase-messaging-store');
+        var de = avant ? 'mgr|' + O.appli : appId, vers = avant ? appId : 'mgr|' + O.appli, q = m.get(de);
+        q.onsuccess = function () { if (q.result) m.put(q.result, vers); else if (avant) m.delete(vers); if (!avant) m.delete(de); };
+        tx.oncomplete = function () { b.close(); ok(); };
+        tx.onerror = tx.onabort = function () { b.close(); ko(tx.error); };
+      };
+    });
+  }
+  /** Une appli à la fois : Cerveau et Espace peuvent être ouverts ensemble. */
+  function chacunSonTour(f) { return navigator.locks ? navigator.locks.request('mgr-notifs', f) : f(); }
+
   /** Jeton Firebase de CETTE appli sur cet appareil (l'autorisation doit déjà être donnée). */
   function jeton() {
     return charger(SITE + '/notifications-config.js?v=' + Math.floor(Date.now() / 3600000)).then(function () {
       var C = window.MGR_FIREBASE;
       if (!C || !C.config || !C.config.apiKey || !C.vapid) throw new Error('Les notifications ne sont pas encore branchées.');
       return (window.firebase && firebase.messaging ? Promise.resolve() : charger(SDK + 'firebase-app-compat.js').then(function () { return charger(SDK + 'firebase-messaging-compat.js'); })).then(function () {
-        if (!firebase.apps.length) firebase.initializeApp(C.config);
         return service();
-      }).then(function (reg) { return firebase.messaging().getToken({ vapidKey: C.vapid, serviceWorkerRegistration: reg }); });
+      }).then(function (reg) {
+        var seule = O.dossier === '/';   // la Tréso est seule sur son site : rien à partager, son inscription ne change pas
+        var nom = seule ? '[DEFAULT]' : 'mgr-' + O.appli;
+        var app = firebase.apps.filter(function (a) { return a.name === nom; })[0] || firebase.initializeApp(C.config, nom);
+        function demander() { return app.messaging().getToken({ vapidKey: C.vapid, serviceWorkerRegistration: reg }); }
+        if (seule) return demander();
+        return chacunSonTour(function () {
+          return ranger(true, C.config.appId).then(demander).then(
+            function (t) { return ranger(false, C.config.appId).then(function () { return t; }); },
+            function (e) { function rendre() { throw e; } return ranger(false, C.config.appId).then(rendre, rendre); });
+        });
+      });
     }).then(function (t) { if (!t) throw new Error('L\'appareil n\'a pas donné de jeton : réessaie.'); return t; });
   }
 
