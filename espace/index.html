@@ -44,10 +44,19 @@
   'use strict';
   var msg = document.getElementById('msg');
   var q = new URLSearchParams(location.search);
+  // Sécurité (23/12/2026) : cette porte n'ouvre que l'appli ci-dessous. Une autre page Google, affichée ici, pourrait lire les accès
+  // gardés par le navigateur pour tout ce site. Nouvelle adresse de l'appli : la changer ici, dans sw.js et dans le manifeste.
+  var APPLI = 'AKfycbyalGxlwUgW0HtypT20_VW2RTpSmuiJDbAKMsQXh-SHE1CY-_msWFzkER3-yB8tmu1U1w';
   var ID = q.get('s') || '';
+  /** Valeur écrite dans un script de la page : « < » neutralisé, pour qu'un paramètre du lien ne puisse pas fermer le script. */
+  function js(v) { return JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'); }
   function erreur(html) { document.getElementById('rond').style.display = 'none'; msg.innerHTML = html; }
   if (!/^AKfy[A-Za-z0-9_-]{20,200}$/.test(ID)) {
     erreur('! Ce lien est incomplet. Recopiez le lien entier donné par MGR, ou écrivez à <b>mgrecords.production@gmail.com</b>.');
+    return;
+  }
+  if (ID !== APPLI) {
+    erreur('! Ce lien ne mène pas à une page de MGR. Demandez le bon lien à <b>mgrecords.production@gmail.com</b>.');
     return;
   }
   var EXEC = 'https://script.google.com/macros/s/' + ID + '/exec';
@@ -55,17 +64,19 @@
   var params = {};
   q.forEach(function (v, k) { if (k !== 's') params[k] = v; });
 
-  // Les liens vers une page Google MGR (guides, autre éditeur) sont réécrits pour passer aussi par cette porte.
+  // Les liens vers une page Google MGR sont réécrits : cette appli reste ici, les autres (éditeurs, guides) passent par la porte
+  // de la racine, qui a sa propre liste de pages connues.
+  var RACINE = location.origin + '/';
   var RE_PAGE = /https:\/\/script\.google\.com\/macros\/s\/([A-Za-z0-9_-]{20,200})\/exec(\?)?/g;
   function relier(texte) {
-    return texte.replace(RE_PAGE, function (m, id, qm) { return BASE + '?s=' + id + (qm ? '&' : ''); });
+    return texte.replace(RE_PAGE, function (m, id, qm) { return (id === APPLI ? BASE : RACINE) + '?s=' + id + (qm ? '&' : ''); });
   }
 
   // Code injecté dans la page affichée : google.script.run et google.script.host, comme dans une page Google.
   function adaptateur() {
-    return '(function(){var EXEC=' + JSON.stringify(EXEC) + ',BASE=' + JSON.stringify(BASE) + ';' +
+    return '(function(){var EXEC=' + js(EXEC) + ',BASE=' + js(BASE) + ',RACINE=' + js(RACINE) + ',APPLI=' + js(APPLI) + ';' +
       'var RE=' + RE_PAGE.toString() + ';' +
-      'function relier(t){return t.replace(RE,function(m,id,qm){return BASE+"?s="+id+(qm?"&":"");});}' +
+      'function relier(t){return t.replace(RE,function(m,id,qm){return (id===APPLI?BASE:RACINE)+"?s="+id+(qm?"&":"");});}' +
       'function appel(f,a){return fetch(EXEC,{method:"POST",body:JSON.stringify({f:f,a:a}),' +
       'headers:{"Content-Type":"text/plain;charset=utf-8"},credentials:"omit",cache:"no-store",redirect:"follow"})' +
       '.then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(function(t){return JSON.parse(relier(t));});}' +
@@ -80,18 +91,20 @@
       'function(){clearTimeout(h);L.ko();if(o.f)o.f(new Error("La connexion a échoué. Vérifiez internet, puis réessayez."),o.u);});};}});}' +
       'window.google=window.google||{};window.google.script={run:coureur({}),' +
       'host:{close:function(){},setWidth:function(){},setHeight:function(){},origin:location.origin,editor:{focus:function(){}}},' +
-      'url:{getLocation:function(cb){cb({parameter:' + JSON.stringify(params) + ',parameters:{},hash:""});}}};})();';
+      'url:{getLocation:function(cb){cb({parameter:' + js(params) + ',parameters:{},hash:""});}}};})();';
   }
 
   // Vitesse (20/12/2026) : la page (sans aucune donnée) est gardée sur le téléphone et s'affiche tout de suite ;
   // la page vérifie ensuite en arrière-plan qu'elle est à jour, et se recharge une fois si une nouvelle version est en ligne.
-  var CLE = 'porte_page_' + ID + '_' + (params.p || '');
+  // « porte_page2_ » : les copies gardées avant le contrôle des liens (23/12/2026) sont effacées, jamais réaffichées.
+  var CLE = 'porte_page2_' + ID + '_' + (params.p || '');
+  try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('porte_page_') === 0) localStorage.removeItem(k); }); } catch (e) {}
   function garder(r) { try { localStorage.setItem(CLE, JSON.stringify({ html: r.html, titre: r.titre })); } catch (e) {} }
   var garde = null;
   try { garde = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
   function verifieur() {
-    return '(function(){var C=' + JSON.stringify(CLE) + ',E=' + JSON.stringify(EXEC) + ',P=' + JSON.stringify(params) + ',RE=' + RE_PAGE.toString() + ',B=' + JSON.stringify(BASE) + ';' +
-      'function relier(t){return t.replace(RE,function(m,id,qm){return B+"?s="+id+(qm?"&":"");});}' +
+    return '(function(){var C=' + js(CLE) + ',E=' + js(EXEC) + ',P=' + js(params) + ',RE=' + RE_PAGE.toString() + ',B=' + js(BASE) + ',R=' + js(RACINE) + ',A=' + js(APPLI) + ';' +
+      'function relier(t){return t.replace(RE,function(m,id,qm){return (id===A?B:R)+"?s="+id+(qm?"&":"");});}' +
       'setTimeout(function(){fetch(E,{method:"POST",body:JSON.stringify({f:"__page",a:[P]}),headers:{"Content-Type":"text/plain;charset=utf-8"},credentials:"omit",cache:"no-store",redirect:"follow"})' +
       '.then(function(r){return r.text();}).then(function(t){var rep=JSON.parse(relier(t));if(!rep||!rep.ok||!rep.r||!rep.r.html)return;' +
       'var g=null;try{g=JSON.parse(localStorage.getItem(C)||"null");}catch(e){}if(g&&g.html===rep.r.html)return;' +
@@ -99,7 +112,7 @@
   }
   function afficher(r, depuisMemoire) {
     var html = String(r.html || '');
-    var tete = '<meta name="viewport" content="width=device-width, initial-scale=1"><script>window.MGR_HL={exec:' + JSON.stringify(EXEC) + '};<\/script><script src="/notifications/hors-ligne.js"><\/script><script>' + adaptateur() + (depuisMemoire ? verifieur() : '') + '<\/script>';
+    var tete = '<meta name="viewport" content="width=device-width, initial-scale=1"><script>window.MGR_HL={exec:' + js(EXEC) + '};<\/script><script src="/notifications/hors-ligne.js"><\/script><script>' + adaptateur() + (depuisMemoire ? verifieur() : '') + '<\/script>';
     if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, function (m) { return m + tete; });
     else if (/<html[^>]*>/i.test(html)) html = html.replace(/<html[^>]*>/i, function (m) { return m + '<head>' + tete + '</head>'; });
     else html = tete + html;
