@@ -75,8 +75,11 @@
   }
   var EXEC = 'https://script.google.com/macros/s/' + ID + '/exec';
   var BASE = location.origin + location.pathname;
-  var params = {};
-  q.forEach(function (v, k) { if (k !== 's') params[k] = v; });
+  // Paramètres du lien : seulement ceux que nos pages lisent, et de simples mots ; tout le reste est ignoré
+  var params = {}, ADMIS = ['guide', 'piste', 'projet', 'page'];
+  ADMIS.forEach(function (k) { var v = q.get(k); if (v && /^[A-Za-z0-9_-]{1,60}$/.test(v)) params[k] = v; });
+  /** Valeur écrite dans un script de la page : « < » neutralisé, pour qu'elle ne puisse pas fermer le script. */
+  function js(v) { return JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'); }
 
   /**
    * connue(id) : page MGR de la liste ? relier(texte) : les liens vers ces pages (guides, autre éditeur) passent aussi par
@@ -102,8 +105,8 @@
 
   // Code injecté dans la page affichée : google.script.run et google.script.host, comme dans une page Google.
   function adaptateur() {
-    return '(function(){var EXEC=' + JSON.stringify(EXEC) + ';' +
-      'var relier=(' + fabriqueLiens.toString() + ')(' + JSON.stringify(PAGES) + ',' + JSON.stringify(BASE) + ').relier;' +
+    return '(function(){var EXEC=' + js(EXEC) + ';' +
+      'var relier=(' + fabriqueLiens.toString() + ')(' + js(PAGES) + ',' + js(BASE) + ').relier;' +
       'function appel(f,a){return fetch(EXEC,{method:"POST",body:JSON.stringify({f:f,a:a}),' +
       'headers:{"Content-Type":"text/plain;charset=utf-8"},credentials:"omit",cache:"no-store",redirect:"follow"})' +
       '.then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(relier).then(JSON.parse);}' +
@@ -117,7 +120,7 @@
       'function(){if(o.f)o.f(new Error("La connexion a échoué. Vérifiez internet, puis réessayez."),o.u);});};}});}' +
       'window.google=window.google||{};window.google.script={run:coureur({}),' +
       'host:{close:function(){},setWidth:function(){},setHeight:function(){},origin:location.origin,editor:{focus:function(){}}},' +
-      'url:{getLocation:function(cb){cb({parameter:' + JSON.stringify(params) + ',parameters:{},hash:""});}}};})();';
+      'url:{getLocation:function(cb){cb({parameter:' + js(params) + ',parameters:{},hash:""});}}};})();';
   }
 
   function afficher(r) {
@@ -148,8 +151,10 @@
     })
     .catch(function () {
       erreur('! La page ne répond pas pour le moment. Rechargez dans une minute.' +
-        '<div class="aide">Si ça continue : <a href="' + EXEC + (location.search.replace(/^\?s=[^&]*&?/, '?').replace(/^\?$/, '')) + '">ouvrir la page Google</a> ' +
+        '<div class="aide">Si ça continue : <a id="secours">ouvrir la page Google</a> ' +
         '(dans une fenêtre privée si plusieurs comptes Google sont connectés), ou écrivez à <b>mgrecords.production@gmail.com</b>.</div>');
+      var suite = new URLSearchParams(params).toString();
+      document.getElementById('secours').href = EXEC + (suite ? '?' + suite : '');
     }); }
 })();
 </script>
