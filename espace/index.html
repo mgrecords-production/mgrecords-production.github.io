@@ -31,6 +31,7 @@
   .msg { font-size: 17px; max-width: 34em; margin: 0 auto; line-height: 1.5; }
   .msg a { color: var(--prusse); font-weight: 700; }
   .aide { color: var(--discret); font-size: 15px; margin-top: 12px; }
+  body { position: relative; } .attente { position: relative; z-index: 1; box-sizing: border-box; } .paysage[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -39,6 +40,15 @@
   <div class="rond" id="rond" aria-hidden="true"></div>
   <p class="msg" id="msg" role="status">Ouverture de la page…</p>
 </div></div>
+<div class="paysage" id="puys" aria-hidden="true" hidden><i class="champ-fleurs"></i><i class="vol"></i></div>
+<script>
+// Pour patienter : les puys à la saison du jour. Chargés à côté : si ce décor manque, l'ouverture continue sans lui.
+(function () {
+  var d = new Date(), j = (d.getMonth() + 1) * 100 + d.getDate(), l = document.createElement('link'), p = document.getElementById('puys');
+  p.className = 'paysage s-' + (j >= 1221 || j < 320 ? 'hiver' : j < 621 ? 'printemps' : j < 922 ? 'ete' : 'automne');
+  l.rel = 'stylesheet'; l.href = '/decor/puys.css?v=1'; l.onload = function () { p.hidden = false; }; document.head.appendChild(l);
+})();
+</script>
 <script>
 (function () {
   'use strict';
