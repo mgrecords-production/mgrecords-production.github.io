@@ -45,7 +45,7 @@
   <div class="rond" id="rond" aria-hidden="true"></div>
   <p class="msg" id="msg" role="status">Ouverture de la page…</p>
 </div></div>
-<div class="filantes" aria-hidden="true"><i></i><i></i></div>
+<div class="filantes" aria-hidden="true"><i></i><i></i><b style="left:30px;top:40px;animation-duration:7.3s;animation-delay:-0.0s"></b><b style="left:150px;top:70px;animation-duration:9.1s;animation-delay:-3.7s"></b><b style="left:318px;top:120px;animation-duration:6.4s;animation-delay:-7.4s"></b><b style="left:214px;top:210px;animation-duration:8.2s;animation-delay:-2.1s"></b><b style="left:60px;top:290px;animation-duration:10.3s;animation-delay:-5.8s"></b><b style="left:290px;top:330px;animation-duration:7.9s;animation-delay:-0.5s"></b><b style="left:30px;top:400px;animation-duration:8.8s;animation-delay:-4.2s"></b><b style="left:318px;top:480px;animation-duration:6.9s;animation-delay:-7.9s"></b><b style="left:214px;top:570px;animation-duration:9.7s;animation-delay:-2.6s"></b><b style="left:360px;top:610px;animation-duration:7.1s;animation-delay:-6.3s"></b><b style="left:570px;top:70px;animation-duration:8.5s;animation-delay:-1.0s"></b><b style="left:738px;top:120px;animation-duration:6.6s;animation-delay:-4.7s"></b><b style="left:900px;top:290px;animation-duration:9.4s;animation-delay:-8.4s"></b><b style="left:1054px;top:210px;animation-duration:7.7s;animation-delay:-3.1s"></b></div>
 <div class="paysage" id="puys" aria-hidden="true" hidden><i class="champ-fleurs"></i><i class="vol"></i></div>
 <script>
 // Pour patienter : les puys à la saison du jour. Chargés à côté : si ce décor manque, l'ouverture continue sans lui.
@@ -53,7 +53,7 @@
   var d = new Date(), j = (d.getMonth() + 1) * 100 + d.getDate(), l = document.createElement('link'), p = document.getElementById('puys');
   var s = j >= 1221 || j < 320 ? 'hiver' : j < 621 ? 'printemps' : j < 922 ? 'ete' : 'automne';
   p.className = 'paysage s-' + s; document.documentElement.setAttribute('data-saison', s);
-  l.rel = 'stylesheet'; l.href = '/decor/puys-espace.css?v=2'; l.onload = function () { p.hidden = false; }; document.head.appendChild(l);
+  l.rel = 'stylesheet'; l.href = '/decor/puys-espace.css?v=3'; l.onload = function () { p.hidden = false; }; document.head.appendChild(l);
 })();
 </script>
 <script>
