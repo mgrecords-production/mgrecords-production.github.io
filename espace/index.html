@@ -35,8 +35,8 @@
   html.nuit { --lin: #0F1829; --prusse: #F9F6F0; --texte: #F9F6F0; --discret: #B0BAD0; } html.nuit .rond { border-color: rgba(176,186,208,.28); border-top-color: var(--magma); } .filantes { display: none; }
 </style>
 <script>
-// La nuit, l'attente est de nuit : même choix que l'appli (bouton jour ou nuit), sinon le réglage du téléphone ; quand le téléphone change de mode, on le suit de nouveau.
-(function () { var t = null; try { var m=matchMedia('(prefers-color-scheme: dark)').matches?'nuit':'jour',v=localStorage.getItem('mgr-theme-tel');t=localStorage.getItem('mgr-theme');if(v&&v!==m){localStorage.removeItem('mgr-theme');t=null;}localStorage.setItem('mgr-theme-tel',m); } catch (e) {} if (t === 'crepuscule' || (t !== 'jour' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.className = 'nuit'; document.querySelector('meta[name=theme-color]').content = '#0F1829'; } })();
+// La nuit, l'attente est de nuit : même choix que l'appli (bouton jour ou nuit) gardé 12 heures, sinon le réglage du téléphone, suivi de nouveau dès qu'il change.
+(function () { var t = null; try { var m=matchMedia('(prefers-color-scheme: dark)').matches?'nuit':'jour',v=localStorage.getItem('mgr-theme-tel');t=localStorage.getItem('mgr-theme');if(v!==m||Date.now()-Number(localStorage.getItem('mgr-theme-le')||0)>432e5){localStorage.removeItem('mgr-theme');t=null;}localStorage.setItem('mgr-theme-tel',m); } catch (e) {} if (t === 'crepuscule' || (t !== 'jour' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.className = 'nuit'; document.querySelector('meta[name=theme-color]').content = '#0F1829'; } })();
 </script>
 </head>
 <body>
