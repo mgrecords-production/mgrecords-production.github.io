@@ -116,16 +116,19 @@
   // « porte_page2_ » : les copies gardées avant le contrôle des liens (23/12/2026) sont effacées, jamais réaffichées.
   var CLE = 'porte_page2_' + ID + '_' + (params.p || '');
   try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('porte_page_') === 0) localStorage.removeItem(k); }); } catch (e) {}
-  function garder(r) { try { localStorage.setItem(CLE, JSON.stringify({ html: r.html, titre: r.titre })); } catch (e) {} }
+  function garder(r) { try { localStorage.setItem(CLE, JSON.stringify({ html: r.html, titre: r.titre, e: r.empreinte || '' })); } catch (e) {} }
   var garde = null;
   try { garde = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
   function verifieur() {
     return '(function(){var C=' + js(CLE) + ',E=' + js(EXEC) + ',P=' + js(params) + ',RE=' + RE_PAGE.toString() + ',B=' + js(BASE) + ',R=' + js(RACINE) + ',A=' + js(APPLI) + ';' +
       'function relier(t){return t.replace(RE,function(m,id,qm){return (id===A?B:R)+"?s="+id+(qm?"&":"");});}' +
-      'setTimeout(function(){fetch(E,{method:"POST",body:JSON.stringify({f:"__page",a:[P]}),headers:{"Content-Type":"text/plain;charset=utf-8"},credentials:"omit",cache:"no-store",redirect:"follow"})' +
-      '.then(function(r){return r.text();}).then(function(t){var rep=JSON.parse(relier(t));if(!rep||!rep.ok||!rep.r||!rep.r.html)return;' +
-      'var g=null;try{g=JSON.parse(localStorage.getItem(C)||"null");}catch(e){}if(g&&g.html===rep.r.html)return;' +
-      'try{localStorage.setItem(C,JSON.stringify({html:rep.r.html,titre:rep.r.titre}));}catch(e){return;}location.reload();}).catch(function(){});},800);})();';
+      'function dire(f,a){return fetch(E,{method:"POST",body:JSON.stringify({f:f,a:a}),headers:{"Content-Type":"text/plain;charset=utf-8"},credentials:"omit",cache:"no-store",redirect:"follow"}).then(function(r){return r.text();});}' +
+      'function lu(){try{return JSON.parse(localStorage.getItem(C)||"null");}catch(e){return null;}}' +
+      // 30/12/2026 : on compare d'abord une empreinte de 64 lettres ; la page entière (près de 900 Ko) n'est redemandée que si elle a changé.
+      'setTimeout(function(){var g=lu();(g&&g.e?dire("__empreinte",[]).then(function(t){var x=JSON.parse(t);return !!(x&&x.ok&&x.r===g.e);}):Promise.resolve(false)).then(function(pareil){if(pareil)return;' +
+      'return dire("__page",[P]).then(function(t){var rep=JSON.parse(relier(t));if(!rep||!rep.ok||!rep.r||!rep.r.html)return;' +
+      'g=lu();var m=!!(g&&g.html===rep.r.html);' +
+      'try{localStorage.setItem(C,JSON.stringify({html:rep.r.html,titre:rep.r.titre,e:rep.r.empreinte||""}));}catch(e){return;}if(!m)location.reload();});}).catch(function(){});},2500);})();';
   }
   function afficher(r, depuisMemoire) {
     var html = String(r.html || '');
